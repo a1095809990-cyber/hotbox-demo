@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>僵尸危机：余温街区 HOTBOX</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-wrap">
+      <canvas id="game" width="1200" height="720"></canvas>
+
+      <!-- Rigid 1200x720 virtual UI stage scaled uniformly to match the canvas at ANY viewport size -->
+      <div id="ui-stage">
+
+      <!-- ================= OVERWATCH-STYLE FULL-BLEED MAIN MENU & LOBBY ================= -->
+      <div id="overlay-menu" class="ow-menu">
+        <!-- Soft directional gradient for crisp text contrast on the left side -->
+        <div class="ow-scrim"></div>
+
+        <!-- Top-Left: Bold Brand Lockup -->
+        <div class="ow-brand">
+          <div class="ow-eyebrow">BOXHEAD REMASTERED · 4-PLAYER CO-OP</div>
+          <h1 class="ow-title">僵尸危机<span class="ow-badge">HOTBOX</span></h1>
+          <div class="ow-sub" id="ow-status-line">余温街区 · 滑墙夹击 / 引信踢桶 / 折射轨道炮 / 热度抵押</div>
+        </div>
+
+        <!-- Top-Right: Overwatch-style 4-Slot Squad Party Bar -->
+        <div class="ow-party">
+          <div class="ow-party-top">
+            <span class="ow-room-pill hidden" id="ow-room-pill">
+              房间码 <strong id="ow-room-code">----</strong>
+              <button id="btn-copy-invite" title="复制邀请链接">复制链接</button>
+            </span>
+            <input id="inp-nick" class="ow-nick" type="text" maxlength="10" placeholder="昵称：方块侠" />
+          </div>
+          <div class="ow-slots" id="ow-slots"></div>
+        </div>
+
+        <!-- Left Side: Iconic Slanted Vertical Navigation Stack -->
+        <nav class="ow-nav">
+          <button id="btn-play-main" class="ow-nav-primary">
+            <span class="ow-nav-label" id="ow-play-label">开始清剿</span>
+            <span class="ow-nav-hint" id="ow-play-hint">SOLO · 立即出发</span>
+          </button>
+
+          <button id="btn-open-online" class="ow-nav-item">
+            <span class="ow-nav-label">4人联机大厅</span>
+            <span class="ow-nav-tag" id="ow-online-tag">创建 / 加入房间</span>
+          </button>
+
+          <button id="btn-cycle-map" class="ow-nav-item">
+            <span class="ow-nav-label">更换街区</span>
+            <span class="ow-nav-tag" id="ow-map-tag">便利店街角</span>
+          </button>
+
+          <button id="btn-cycle-mode" class="ow-nav-item">
+            <span class="ow-nav-label">离线模式</span>
+            <span class="ow-nav-tag" id="ow-mode-tag">单人游玩</span>
+          </button>
+
+          <button id="btn-cycle-ff" class="ow-nav-item">
+            <span class="ow-nav-label">友伤规则</span>
+            <span class="ow-nav-tag" id="ow-ff-tag">搞笑弹飞</span>
+          </button>
+
+          <button id="btn-leave-room" class="ow-nav-item ow-nav-danger hidden">
+            <span class="ow-nav-label">退出房间</span>
+            <span class="ow-nav-tag">返回自由大厅</span>
+          </button>
+        </nav>
+
+        <!-- Slide-in Join/Create Online Drawer (only appears when user clicks 4人联机大厅 or + slot) -->
+        <div id="ow-drawer" class="ow-drawer hidden">
+          <div class="ow-drawer-head">
+            <span>网页 4 人联机</span>
+            <button id="btn-close-drawer" class="ow-close">×</button>
+          </div>
+          <p class="ow-drawer-tip">创建房间后复制邀请链接发给好友（最多 4 人同屏开炸）。</p>
+          <button id="btn-create-room" class="ow-btn-accent">创建 4 人联机房</button>
+          <div class="ow-divider"><span>或输入房间码加入</span></div>
+          <div class="ow-join-row">
+            <input id="inp-code" type="text" maxlength="4" placeholder="4位码" />
+            <button id="btn-join-room" class="ow-btn-green">加入房间</button>
+          </div>
+          <div id="online-err" class="online-err hidden"></div>
+        </div>
+
+        <!-- Bottom-Left: Minimal Key & Feature Strip -->
+        <div class="ow-bottom-left">
+          <div class="ow-hero-callout" id="ow-hero-callout">
+            <span class="dot"></span>
+            <span>经典方块 3D 渲染 · <b>滑墙 / 踢桶 / 折激光 / 热度终端</b></span>
+          </div>
+          <div id="coop-hint" class="coop-hint hidden">
+            本地双人：P1 <b>WASD+鼠标+F/Q/Space</b> · P2 <b>方向键移动（自动开火）+ Enter放桶 + 右Shift滑步</b>
+          </div>
+        </div>
+
+        <!-- Bottom-Right: Overwatch-style Map Highlight Card -->
+        <div class="ow-map-card" id="ow-map-card">
+          <div class="ow-map-kicker">当前战场 · CURRENT ARENA</div>
+          <div class="ow-map-name" id="ow-map-name">便利店街角</div>
+          <div class="ow-map-sub" id="ow-map-sub">BOXVILLE · 经典四柱水洼房</div>
+        </div>
+      </div>
+
+      <!-- ================= IN-GAME HUD (ANGLED OVERWATCH × BOXHEAD) ================= -->
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="stat-pill hp-pill">
+            <span class="label">HP</span>
+            <div class="bar"><div id="hp-fill" class="fill"></div></div>
+            <span id="hp-text" class="val">100</span>
+          </div>
+          <div class="stat-pill shield-pill">
+            <span class="label">SHD</span>
+            <div class="bar"><div id="shd-fill" class="fill"></div></div>
+            <span id="shd-text" class="val">40</span>
+          </div>
+          <div class="weapon-row" id="weapon-row"></div>
+          <div class="squad-row hidden" id="squad-row"></div>
+        </div>
+
+        <div class="hud-center">
+          <div class="heat-box" id="heat-box">
+            <div class="heat-top">
+              <span class="heat-label">HEAT</span>
+              <span id="heat-val" class="heat-val">0</span>
+            </div>
+            <div class="heat-bar"><div id="heat-fill" class="heat-fill"></div></div>
+            <div class="heat-sub" id="heat-sub">连杀维持热度 · 终端可兑现</div>
+          </div>
+          <div class="wave-badge">
+            <span id="wave-text">WAVE 1/6</span>
+            <span class="sep">·</span>
+            <span id="score-text">0</span>
+            <span id="net-badge" class="net-badge hidden"></span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="tac-row">
+            <div class="tac-chip" id="tac-barrel">
+              <kbd>右键</kbd>
+              <span class="tac-name">红油桶</span>
+              <span id="barrel-cd" class="tac-count">∞</span>
+            </div>
+            <div class="tac-chip" id="tac-wall">
+              <kbd>F</kbd>
+              <span class="tac-name">铁皮墙</span>
+              <span id="wall-count" class="tac-count">0/6</span>
+            </div>
+            <div class="tac-chip q-chip" id="tac-q">
+              <kbd>Q</kbd>
+              <span class="tac-name">全爆</span>
+              <span id="armed-count" class="tac-count">0</span>
+            </div>
+          </div>
+          <div class="mod-strip" id="mod-strip"></div>
+        </div>
+      </div>
+
+      <!-- Bottom slim controls bar -->
+      <div id="ctrl-hint" class="hidden">
+        <span><kbd>WASD</kbd> 移动</span>
+        <span><kbd>左键</kbd> 射击</span>
+        <span><kbd>右键</kbd> 放油桶</span>
+        <span><kbd>F</kbd> 放滑墙</span>
+        <span><kbd>Space</kbd> 滑步 / 踢飞</span>
+        <span><kbd>Q</kbd> 引爆全场</span>
+        <span><kbd>1/2/滚轮</kbd> 切枪</span>
+        <span><kbd>E</kbd> 终端互动</span>
+        <span><kbd>P</kbd> 暂停</span>
+      </div>
+
+      <!-- Heat Terminal / Mod Pick Modal -->
+      <div id="overlay-terminal" class="overlay hidden">
+        <div class="terminal-card">
+          <div class="term-header">
+            <div>
+              <div class="term-kicker" id="term-kicker">WAVE CLEAR · 热能终端</div>
+              <h2 id="term-title">选择一项规则改造</h2>
+            </div>
+            <div class="term-heat">当前 HEAT: <strong id="term-heat-val">0</strong></div>
+          </div>
+          <div id="term-cards" class="term-cards"></div>
+          <div class="term-actions">
+            <button id="btn-cashout" class="btn-warn">急救兑现 (-80 HEAT)：回满护盾 + 45 HP</button>
+            <button id="btn-hold" class="btn-ghost">跳过保留 HEAT（下波冲更高档）</button>
+          </div>
+          <div id="term-guest-note" class="term-guest-note hidden">联机提示：点击卡片可为房主投票推荐，由房主拍板进入下一波！</div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="end-card">
+          <h2>已暂停</h2>
+          <div class="end-actions">
+            <button id="btn-resume" class="btn-primary">继续战斗</button>
+            <button id="btn-restart-pause" class="btn-ghost">重开本局</button>
+            <button id="btn-menu-pause" class="btn-ghost">返回大厅</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End / Victory / Death Overlay -->
+      <div id="overlay-end" class="overlay hidden">
+        <div class="end-card">
+          <div id="end-kicker" class="term-kicker">RUN OVER</div>
+          <h2 id="end-title">街头阵亡</h2>
+          <p id="end-tip" class="end-tip"></p>
+          <div class="stats-grid" id="end-stats"></div>
+          <div class="end-mods" id="end-mods"></div>
+          <div class="end-actions">
+            <button id="btn-endless" class="btn-warn hidden">继续无尽加班</button>
+            <button id="btn-retry" class="btn-primary">立刻重开</button>
+            <button id="btn-end-lobby" class="btn-warn hidden">返回联机大厅</button>
+            <button id="btn-menu-end" class="btn-ghost">返回大厅</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Toast -->
+      <div id="toast" class="toast hidden"></div>
+      </div><!-- /#ui-stage -->
+    </div>
+
+    <!-- Mobile Virtual Twin-Sticks & Action Buttons (viewport-anchored, hidden on desktop) -->
+    <div id="mobile-controls" class="hidden" aria-hidden="true">
+      <div class="mc-rotate-hint">横屏游玩视野更佳</div>
+
+      <button id="mbtn-pause" class="mc-mini mc-pause" type="button">暂停</button>
+      <button id="mbtn-use" class="mc-mini mc-use hidden" type="button">开启终端</button>
+
+      <div id="stick-move" class="mc-stick mc-left">
+        <div class="mc-ring"></div>
+        <div id="knob-move" class="mc-knob"></div>
+        <span class="mc-stick-label">移动</span>
+      </div>
+
+      <div class="mc-right-cluster">
+        <div class="mc-btn-arc">
+          <button id="mbtn-swap" class="mc-btn mc-swap" type="button">切枪</button>
+          <button id="mbtn-detonate" class="mc-btn mc-q" type="button">全爆<span id="mbtn-q-cnt"></span></button>
+          <button id="mbtn-wall" class="mc-btn mc-wall" type="button">滑墙</button>
+          <button id="mbtn-barrel" class="mc-btn mc-barrel" type="button">油桶</button>
+          <button id="mbtn-dash" class="mc-btn mc-dash" type="button">滑步</button>
+        </div>
+        <div id="stick-aim" class="mc-stick mc-right">
+          <div class="mc-ring mc-ring-fire"></div>
+          <div id="knob-aim" class="mc-knob mc-knob-fire"></div>
+          <span class="mc-stick-label">瞄准开火</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="data.js"></script>
+  <script src="systems.js"></script>
+  <script src="net.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

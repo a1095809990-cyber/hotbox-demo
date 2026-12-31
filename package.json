@@ -1,0 +1,13 @@
+{
+  "name": "hotbox-zombie-crisis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "经典《僵尸危机》风格 4 人网页联机射击肉鸽游戏（零外部依赖）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
